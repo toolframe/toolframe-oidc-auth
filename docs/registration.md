@@ -142,9 +142,14 @@ but do not establish compatibility with a live Linux host's complete process
 table. Validate the installed Core version's maintenance behavior on the target
 host before relying on offline recovery.
 
-SDK minimum/latest compatibility runs use the same plugin wheel without the
-`operator` extra. The twelve Core-dependent operator cases are individually
-reported as skipped in these runtime lanes; the other twenty-seven cases execute.
-A separate operator lane installs that same wheel with `[operator]`, verifies
-the installed Core package and executes all twelve operator cases with no skips.
-Full distribution validation installs all extras and runs all thirty-nine cases.
+Package CI passes its Ubuntu-built wheel to the minimum and latest supported SDK
+runtime checks. Each runs the 27 runtime cases and records the 12 Core-only cases
+as skipped. Changes to the recovery implementation, its tests or package and CI
+configuration also run those 12 cases with the same wheel and its `operator`
+extra. This check verifies the installed Core package and requires all 12 cases
+to pass.
+
+The weekly check builds one wheel, tests the latest supported SDK and exercises
+operator recovery with current dependencies. Manual compatibility runs and
+publication test both SDK versions and operator recovery. Full distribution
+validation installs all extras and runs all 39 cases.

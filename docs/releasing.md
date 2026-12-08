@@ -19,6 +19,16 @@ metadata and licenses, runs Ruff and package tests against an installed wheel,
 and installs each distribution into a separate fresh consumer environment.
 Optional database/service integrations require their documented fixtures.
 
+Ubuntu runs the full package validation and supplies the release artifacts.
+macOS installs the same wheel and checks its installed entry points.
+PRs and pushes to main run Ruff in `quality.yml`. Manual validation and
+releases run Ruff in the package validation script. To run the macOS check locally,
+pass the directory containing the wheel.
+
+```sh
+python3.14 scripts/validate_release.py --check-wheel build/release-dist
+```
+
 Publish any newly required SDK version before the plugin. Compatible Core or SDK
 updates alone do not require a plugin release. The coordinated order and native CLI channels are documented in
 [Toolframe's release guide](https://github.com/toolframe/toolframe-core/blob/main/docs/releasing.md).
@@ -51,9 +61,10 @@ sibling owner where the workflow exposes that variable.
 
 After the release commit and matching tag are available remotely, manually run
 `publish.yml` at the matching `v<project.version>` tag to publish to PyPI.
-A branch or mismatched tag is rejected. Downloaded files are the artifacts from
-that run; the publishing job does not rebuild them. Published files cannot be
-replaced under the same version.
+The workflow checks the tag against the package version. It publishes the Ubuntu
+wheel and sdist from the same run after package CI, both SDK compatibility checks
+and the installed operator recovery check pass. Changes to a published file require a
+new version.
 
 After PyPI publication, verify a clean installation:
 
