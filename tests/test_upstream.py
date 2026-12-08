@@ -19,7 +19,7 @@ from toolframe_sdk import PluginError
 @pytest.mark.parametrize(
     "invalid,connect_agent",
     [
-        (None, False),
+        pytest.param(None, False, id="signed-login"),
         (None, True),
         ("iss", False),
         ("aud", False),
