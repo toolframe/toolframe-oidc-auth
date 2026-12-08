@@ -35,10 +35,11 @@ jobs:
         shell: bash
         run: |
           operator=true
+          # Recovery fixtures use test_registration.register and test_oauth.http.
           if [[ -n "$BASE_SHA" ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null && \
              git diff --quiet "$BASE_SHA" HEAD -- \
                src tests scripts .github/workflows pyproject.toml uv.lock \
-               ':(exclude)tests/test_upstream.py' ':(exclude)tests/test_oauth.py'; then
+               ':(exclude)tests/test_upstream.py'; then
             operator=false
           fi
           echo "operator=$operator" >> "$GITHUB_OUTPUT"

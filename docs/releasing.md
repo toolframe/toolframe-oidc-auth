@@ -20,7 +20,9 @@ and installs each distribution into a separate fresh consumer environment.
 Optional database/service integrations require their documented fixtures.
 
 Ubuntu runs the full package validation and supplies the release artifacts.
-macOS installs the same wheel and checks its installed entry points.
+macOS installs the same wheel and loads its plugin entry point. It verifies a
+signed OIDC login with the native cryptography library and checks that SQLite
+recovery holds Core's application lock.
 PRs and pushes to main run Ruff in `quality.yml`. Manual validation and
 releases run Ruff in the package validation script. To run the macOS check locally,
 pass the directory containing the wheel.

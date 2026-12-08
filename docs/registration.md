@@ -144,12 +144,13 @@ host before relying on offline recovery.
 
 Package CI passes its Ubuntu-built wheel to the minimum and latest supported SDK
 runtime checks. Each runs the 27 runtime cases and records the 12 Core-only cases
-as skipped. Changes to the recovery implementation, its tests or package and CI
-configuration also run those 12 cases with the same wheel and its `operator`
-extra. This check verifies the installed Core package and requires all 12 cases
-to pass.
+as skipped. Changes to the recovery implementation, its tests, shared OAuth test
+helpers, or package and CI configuration also run those 12 cases with the same
+wheel and its `operator` extra. This check verifies the installed Core package
+and requires all 12 cases to pass.
 
 The weekly check builds one wheel, tests the latest supported SDK and exercises
 operator recovery with current dependencies. Manual compatibility runs and
-publication test both SDK versions and operator recovery. Full distribution
-validation installs all extras and runs all 39 cases.
+publication test both SDK versions and operator recovery. Distribution validation
+installs all extras. The PostgreSQL migration and recovery SQL case requires
+local server tools, which the SDK checks add to their search path.

@@ -110,6 +110,7 @@ def main():
                 ),
                 cwd=work,
             )
+            return python
 
         if args.check_wheel is not None:
             wheels = list(args.check_wheel.resolve().glob("*.whl"))
@@ -118,7 +119,31 @@ def main():
                     "--check-wheel requires a directory containing exactly one wheel"
                 )
             wheel = wheels[0]
-            check_consumer("wheel-consumer", wheel)
+            python = check_consumer("wheel-consumer", wheel)
+            run(
+                "uv",
+                "pip",
+                "install",
+                "--python",
+                python,
+                "--no-sources",
+                *links,
+                "--group",
+                "dev",
+                f"{wheel}[operator]",
+            )
+            run(python, "-I", "-c", "import toolframe_core.maintenance", cwd=work)
+            run(
+                python,
+                "-I",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_upstream.py::test_oidc_signature_claims_pkce_and_browser_binding[signed-login]",
+                "tests/test_registration_maintenance.py::test_maintenance_refuses_running_application_and_holds_startup_lock",
+            )
             return
 
         output = args.output.resolve()
