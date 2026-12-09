@@ -32,6 +32,14 @@ jobs:
         with:
           version: '0.12.8'
           enable-cache: false
+      - name: Enable the native PostgreSQL migration and recovery tests
+        shell: bash
+        run: |
+          pg_bin=$(pg_config --bindir)
+          for tool in initdb pg_ctl psql; do
+            test -x "$pg_bin/$tool"
+          done
+          echo "$pg_bin" >> "$GITHUB_PATH"
       - name: Test and install wheel and source distribution
         id: distributions
         # PRs and pushes to main already run Ruff in quality.yml.

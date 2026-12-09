@@ -28,7 +28,8 @@ with Core's declared requirements. The macOS and compatibility jobs verify the
 same selections before installation. The minimum SDK check resolves the declared
 SDK lower bound in its own environment.
 
-Ubuntu runs the full package validation and supplies the release artifacts.
+Ubuntu runs the full package validation, including migration and recovery SQL
+against a temporary PostgreSQL server, and supplies the release artifacts.
 macOS installs the same wheel and loads its plugin entry point. It verifies a
 signed OIDC login with the native cryptography library and checks that SQLite
 recovery holds Core's application lock.
