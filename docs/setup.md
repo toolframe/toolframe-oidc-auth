@@ -45,7 +45,7 @@ federated_identities = [
 ]
 
 [plugins.oidc-auth]
-source = "pypi:toolframe-oidc-auth==0.3.2"
+source = "pypi:toolframe-oidc-auth==0.3.3"
 enabled = true
 
 [plugins.oidc-auth.config]
