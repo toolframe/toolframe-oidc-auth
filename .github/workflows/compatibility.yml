@@ -6,6 +6,10 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
+      selection-artifact:
+        description: Published dependency selections made during package validation
+        type: string
+        default: ''
       wheel-artifact:
         description: Package artifact from this workflow run containing the validated wheel
         type: string
@@ -87,6 +91,12 @@ jobs:
         with:
           name: ${{ needs.prepare.outputs.artifact }}
           path: build/compatibility-wheel
+      - name: Download the shared worker dependencies
+        if: matrix.sdk == 'latest' && inputs.selection-artifact != ''
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ inputs.selection-artifact }}
+          path: build/pypi
       - name: Select the unchanged wheel
         id: wheels
         shell: bash
@@ -101,12 +111,30 @@ jobs:
           pg_bin=$(pg_config --bindir)
           test -x "$pg_bin/initdb"
           echo "$pg_bin" >> "$GITHUB_PATH"
-      - name: Verify installed wheel and package tests
-        uses: toolframe/toolframe-sdk/.github/actions/plugin-compatibility@2e2a3d79f35fbdb04249e8351fe9c75fc2164269
+      - name: Select the worker dependencies for this SDK endpoint
+        if: matrix.sdk == 'minimum' || inputs.selection-artifact == ''
+        env:
+          MODE: ${{ matrix.sdk }}
+          WHEEL: ${{ steps.wheels.outputs.plugin }}
+        run: >-
+          uv run --no-project --with 'packaging>=25' python scripts/select_dependencies.py
+          --role worker --endpoint "$MODE" --wheel "$WHEEL" --output "build/pypi/worker-$MODE"
+      - name: Check out the SDK compatibility test driver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          mode: ${{ matrix.sdk }}
-          wheel: ${{ steps.wheels.outputs.plugin }}
-          output: build/compatibility-${{ matrix.sdk }}
+          repository: toolframe/toolframe-sdk
+          ref: f52687067504c70301ac44e390224021d081bdc6 # compatibility test implementation
+          path: build/sdk-driver
+          persist-credentials: false
+      - name: Verify the shared wheel with the selected SDK and peers
+        env:
+          MODE: ${{ matrix.sdk }}
+          WHEEL: ${{ steps.wheels.outputs.plugin }}
+        run: >-
+          uv run --no-project --with 'packaging>=25' python scripts/check_selected_sdk.py
+          --driver build/sdk-driver/scripts/check_plugin_compatibility.py
+          --selection "build/pypi/worker-$MODE" --mode "$MODE" --wheel "$WHEEL"
+          --output "build/compatibility-$MODE"
       - name: Require runtime coverage and explicit Core-only skips
         run: >-
           python scripts/check_compatibility_results.py --mode runtime
@@ -118,6 +146,7 @@ jobs:
         with:
           name: compatibility-${{ matrix.sdk }}
           path: |
+            build/pypi/worker-${{ matrix.sdk }}/selection.json
             build/compatibility-${{ matrix.sdk }}/report.json
             build/compatibility-${{ matrix.sdk }}/pytest.xml
             build/compatibility-${{ matrix.sdk }}/coverage.json
@@ -145,15 +174,30 @@ jobs:
         with:
           name: ${{ needs.prepare.outputs.artifact }}
           path: build/compatibility-wheel
+      - name: Download the shared operator dependencies
+        if: inputs.selection-artifact != ''
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ inputs.selection-artifact }}
+          path: build/pypi
       - name: Install the unchanged wheel with operator dependencies
         shell: bash
+        env:
+          SELECTION_ARTIFACT: ${{ inputs.selection-artifact }}
         run: |
           shopt -s nullglob
           plugin=(build/compatibility-wheel/toolframe_oidc_auth-*.whl)
           test "${#plugin[@]}" = 1
+          if [[ -z "$SELECTION_ARTIFACT" ]]; then
+            uv run --no-project --with 'packaging>=25' python scripts/select_dependencies.py \
+              --role operator --endpoint latest --wheel "${plugin[0]}" --output build/pypi/operator-latest
+          fi
+          python scripts/pypi_selection.py verify \
+            --directory build/pypi/operator-latest --candidate-wheel "${plugin[0]}" \
+            --wheel-constraints build/operator-constraints.txt
           uv venv --python 3.14.7 build/operator/runtime
           uv pip install --no-sources --python build/operator/runtime/bin/python \
-            --group dev "${plugin[0]}[operator]"
+            --constraint build/operator-constraints.txt --group dev "${plugin[0]}[operator]"
           uv pip check --python build/operator/runtime/bin/python
       - name: Verify installed Core and plugin metadata
         run: |
@@ -191,6 +235,7 @@ jobs:
         with:
           name: compatibility-operator
           path: |
+            build/pypi/operator-latest/selection.json
             build/operator/installed.json
             build/operator/pytest.xml
             build/operator/coverage.json

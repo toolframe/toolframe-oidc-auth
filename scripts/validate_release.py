@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
@@ -47,6 +48,11 @@ def main():
         metavar="DIST",
         help="Test the wheel from a prior build",
     )
+    parser.add_argument(
+        "--pypi-selections",
+        type=Path,
+        help="Create published dependency selections with --output or reuse them with --check-wheel",
+    )
     parser.add_argument("--wheelhouse", action="append", type=Path, default=[])
     parser.add_argument(
         "--skip-lint",
@@ -84,7 +90,48 @@ def main():
             run("uv", "venv", "--python", PYTHON, path)
             return path / "bin/python"
 
-        def check_consumer(name, artifact):
+        def constraints(role, wheel):
+            if args.pypi_selections is None:
+                return []
+            directory = args.pypi_selections.resolve() / (role + "-latest")
+            runner = [
+                "uv",
+                "run",
+                "--no-project",
+                "--python",
+                PYTHON,
+                "--with",
+                "packaging>=25",
+                "python",
+            ]
+            if args.output:
+                run(
+                    *runner,
+                    "scripts/select_dependencies.py",
+                    "--role",
+                    role,
+                    "--endpoint",
+                    "latest",
+                    "--wheel",
+                    wheel,
+                    "--output",
+                    directory,
+                )
+            bound = work / (role + "-constraints.txt")
+            run(
+                sys.executable,
+                "scripts/pypi_selection.py",
+                "verify",
+                "--directory",
+                directory,
+                "--candidate-wheel",
+                wheel,
+                "--wheel-constraints",
+                bound,
+            )
+            return ["--constraint", bound]
+
+        def check_consumer(name, artifact, dependencies):
             python = environment(name)
             run(
                 "uv",
@@ -94,6 +141,7 @@ def main():
                 python,
                 "--no-sources",
                 *links,
+                *dependencies,
                 artifact,
             )
             run("uv", "pip", "check", "--python", python)
@@ -119,7 +167,13 @@ def main():
                     "--check-wheel requires a directory containing exactly one wheel"
                 )
             wheel = wheels[0]
-            python = check_consumer("wheel-consumer", wheel)
+            worker = constraints("worker", wheel)
+            python = check_consumer("wheel-consumer", wheel, worker)
+            runtime_tests = [
+                value
+                for value in document["dependency-groups"]["dev"]
+                if not value.startswith("toolframe-core")
+            ]
             run(
                 "uv",
                 "pip",
@@ -128,6 +182,29 @@ def main():
                 python,
                 "--no-sources",
                 *links,
+                *worker,
+                *runtime_tests,
+            )
+            run(
+                python,
+                "-I",
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "tests/test_upstream.py::test_oidc_signature_claims_pkce_and_browser_binding[signed-login]",
+            )
+            python = environment("operator-consumer")
+            run(
+                "uv",
+                "pip",
+                "install",
+                "--python",
+                python,
+                "--no-sources",
+                *links,
+                *constraints("operator", wheel),
                 "--group",
                 "dev",
                 f"{wheel}[operator]",
@@ -141,7 +218,6 @@ def main():
                 "-q",
                 "-p",
                 "no:cacheprovider",
-                "tests/test_upstream.py::test_oidc_signature_claims_pkce_and_browser_binding[signed-login]",
                 "tests/test_registration_maintenance.py::test_maintenance_refuses_running_application_and_holds_startup_lock",
             )
             return
@@ -153,6 +229,8 @@ def main():
         run("uv", "build", "--no-sources", "--python", PYTHON, "--out-dir", dist, ROOT)
         (wheel,) = dist.glob("*.whl")
         (sdist,) = dist.glob("*.tar.gz")
+        worker = constraints("worker", wheel)
+        operator = constraints("operator", wheel)
         with zipfile.ZipFile(wheel) as bundle:
             names = bundle.namelist()
             metadata = BytesParser().parsebytes(
@@ -205,6 +283,7 @@ def main():
             python,
             "--no-sources",
             *links,
+            *operator,
             requirement,
             *development,
         )
@@ -222,20 +301,23 @@ def main():
         )
 
         for name, artifact in (("wheel-consumer", wheel), ("sdist-consumer", sdist)):
-            check_consumer(name, artifact)
+            check_consumer(name, artifact, worker)
         output.mkdir(parents=True, exist_ok=True)
         for artifact in (wheel, sdist):
             shutil.copy2(artifact, output / artifact.name)
+        hashes = {
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (wheel, sdist)
+        }
+        if github_output := os.environ.get("GITHUB_OUTPUT"):
+            with Path(github_output).open("a", encoding="utf-8") as stream:
+                print(f"sha256={json.dumps(hashes)}", file=stream)
         print(
             json.dumps(
                 {
                     "package": project["name"],
                     "version": project["version"],
                     "passed": True,
-                    "sha256": {
-                        p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                        for p in (wheel, sdist)
-                    },
+                    "sha256": hashes,
                 },
                 indent=2,
             )

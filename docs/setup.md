@@ -8,7 +8,7 @@ The OIDC plugin is optional and is not enabled by the Entry Register template.
 
 1. Install compatible Core, Auth and Dashboard packages. For an existing Auth v1
    store, back it up with its retained secrets, stage the new Auth wheel with
-   `toolframe --home APP plugin update auth --source pypi:toolframe-auth==0.3.2`, inspect
+   `toolframe --home APP plugin update auth --source 'pypi:toolframe-auth>=0.3.2,<0.4'`, inspect
    `toolframe --home APP migrate plan auth`, then apply that returned plan using
    `toolframe --home APP migrate apply auth --plan-id PLAN_ID`. Migration v2 only
    adds user, external-identity, session and agent-grant tables.
@@ -45,7 +45,7 @@ federated_identities = [
 ]
 
 [plugins.oidc-auth]
-source = "pypi:toolframe-oidc-auth==0.3.3"
+source = "pypi:toolframe-oidc-auth>=0.3.3,<0.4"
 enabled = true
 
 [plugins.oidc-auth.config]
