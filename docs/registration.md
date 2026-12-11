@@ -143,7 +143,7 @@ table. Validate the installed Core version's maintenance behavior on the target
 host before relying on offline recovery.
 
 Package CI passes its Ubuntu-built wheel to the minimum and latest supported SDK
-runtime checks. Each runs the 27 runtime cases and records the 12 Core-only cases
+runtime checks. Each runs the 28 runtime cases and records the 12 Core-only cases
 as skipped. Changes to the recovery implementation, its tests, shared OAuth test
 helpers, or package and CI configuration also run those 12 cases with the same
 wheel and its `operator` extra. This check verifies the installed Core package
