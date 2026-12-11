@@ -65,8 +65,8 @@ client_secret_file = "/absolute/private/google-client-secret"
 ```
 
 The `auth`, `dashboard-auth`, `mcp-auth` and SQLite provider must be enabled in the
-existing composition. Set Core's `application.public_url` and this plugin's
-`public_url` identically. Terminate HTTPS at a reverse proxy and preserve the
+existing composition. Match the plugin's effective `public_url` to Core's
+`application.public_url`. Terminate HTTPS at a reverse proxy and preserve the
 canonical Host. Core never derives its issuer from forwarded headers. Only
 explicit OAuth routes allow cross-origin entry; Dashboard management and consent
 submission remain same-origin. Public-host requests cannot inherit proxy-loopback
@@ -81,6 +81,28 @@ that initial-admission entry does not overwrite an existing user. Unlisted
 identities are rejected. A user needs the relevant business scopes before they
 can delegate them to an agent. `system.auth.users` grants scoped user management;
 each federated user receives `system.auth.self` for their own connections.
+
+## Environment overrides
+
+Environment overrides require a Core version that reads `x-toolframe-env` and
+an OIDC Auth version that marks these fields. Set any of the following variables
+in Core's environment to override the matching `[plugins.oidc-auth.config]` value.
+When a variable is unset, the TOML setting or plugin default applies.
+
+```sh
+export TOOLFRAME_PLUGIN__OIDC_AUTH__PUBLIC_URL=https://app.example
+export TOOLFRAME_PLUGIN__OIDC_AUTH__SCOPES='["entry-register.read"]'
+export TOOLFRAME_PLUGIN__OIDC_AUTH__RESOURCES='["https://app.example/mcp"]'
+export TOOLFRAME_PLUGIN__OIDC_AUTH__DYNAMIC_REGISTRATION=false
+export TOOLFRAME_PLUGIN__OIDC_AUTH__MAX_CLIENTS=1000
+export TOOLFRAME_PLUGIN__OIDC_AUTH__PENDING_CLIENT_SECONDS=3600
+export TOOLFRAME_PLUGIN__OIDC_AUTH__ACCESS_TOKEN_SECONDS=300
+export TOOLFRAME_PLUGIN__OIDC_AUTH__GRANT_SECONDS=2592000
+```
+
+Supply `scopes` and `resources` as JSON arrays of one or more distinct strings.
+Each override replaces the entire array. Configure `providers` and their secret
+file paths in TOML, along with static `clients` and their redirect URIs.
 
 ## Google, Keycloak and TinyAuth
 

@@ -661,7 +661,7 @@ plugin = PluginDefinition(
         "additionalProperties": False,
         "required": ["public_url", "providers", "scopes"],
         "properties": {
-            "public_url": {"type": "string", "minLength": 1},
+            "public_url": {"type": "string", "minLength": 1, "x-toolframe-env": True},
             "providers": {
                 "type": "object",
                 "minProperties": 1,
@@ -674,22 +674,40 @@ plugin = PluginDefinition(
                 "minItems": 1,
                 "items": {"type": "string"},
                 "uniqueItems": True,
+                "x-toolframe-env": True,
             },
             "resources": {
                 "type": "array",
                 "minItems": 1,
                 "items": {"type": "string"},
                 "uniqueItems": True,
+                "x-toolframe-env": True,
             },
-            "dynamic_registration": {"type": "boolean"},
-            "max_clients": {"type": "integer", "minimum": 1, "maximum": 10000},
+            "dynamic_registration": {"type": "boolean", "x-toolframe-env": True},
+            "max_clients": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000,
+                "x-toolframe-env": True,
+            },
             "pending_client_seconds": {
                 "type": "integer",
                 "minimum": 60,
                 "maximum": 86400,
+                "x-toolframe-env": True,
             },
-            "access_token_seconds": {"type": "integer", "minimum": 30, "maximum": 900},
-            "grant_seconds": {"type": "integer", "minimum": 60, "maximum": 31536000},
+            "access_token_seconds": {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 900,
+                "x-toolframe-env": True,
+            },
+            "grant_seconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 31536000,
+                "x-toolframe-env": True,
+            },
             "clients": {
                 "type": "array",
                 "maxItems": 1000,
