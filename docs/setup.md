@@ -45,7 +45,7 @@ federated_identities = [
 ]
 
 [plugins.oidc-auth]
-source = "pypi:toolframe-oidc-auth>=0.3.3,<0.4"
+source = "pypi:toolframe-oidc-auth>=0.3.4,<0.4"
 enabled = true
 
 [plugins.oidc-auth.config]
@@ -84,9 +84,9 @@ each federated user receives `system.auth.self` for their own connections.
 
 ## Environment overrides
 
-Environment overrides require a Core version that reads `x-toolframe-env` and
-an OIDC Auth version that marks these fields. Set any of the following variables
-in Core's environment to override the matching `[plugins.oidc-auth.config]` value.
+Environment overrides require Core 0.9.0 or later and OIDC Auth 0.3.4 or later.
+Set any of the following variables in Core's environment to override the
+matching `[plugins.oidc-auth.config]` value.
 When a variable is unset, the TOML setting or plugin default applies.
 
 ```sh
