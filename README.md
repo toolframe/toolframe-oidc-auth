@@ -13,6 +13,8 @@
 Use an OIDC identity for sign-in and issue separate, revocable OAuth grants to agents.
 Toolframe Auth owns local users and permissions; MCP Auth verifies the resulting app tokens.
 
+[Toolframe Docs](https://toolframe.github.io/toolframe-docs/) · [Set up OIDC sign-in](https://toolframe.github.io/toolframe-docs/plugins/oidc-auth/)
+
 ## Quick start
 
 Use Python 3.14+, SDK 0.4+ and compatible Core, Auth, Dashboard Auth and MCP Auth
